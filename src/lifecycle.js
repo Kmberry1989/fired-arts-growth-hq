@@ -11,7 +11,9 @@ const transitions = Object.freeze({
 });
 
 export function canTransition(from, to) {
-  return Boolean(transitions[String(from || "").toLowerCase()]?.has(String(to || "").toLowerCase()));
+  const current = String(from || "").toLowerCase();
+  if (!Object.hasOwn(transitions, current)) return false;
+  return transitions[current].has(String(to || "").toLowerCase());
 }
 
 export function transitionRecord(record, nextStatus, actorId, detail = "") {

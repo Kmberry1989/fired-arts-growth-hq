@@ -21,22 +21,26 @@ export function writeStoredValue(key, value) {
 
 export function readStoredWorkspace() {
   if (typeof window === "undefined") return {};
-  return Object.entries(window.localStorage).reduce((workspace, [key, value]) => {
-    if (!key.startsWith(STORAGE_PREFIX)) return workspace;
-    try {
-      workspace[key.slice(STORAGE_PREFIX.length)] = JSON.parse(value);
-    } catch {
-      workspace[key.slice(STORAGE_PREFIX.length)] = value;
-    }
-    return workspace;
-  }, {});
+  try {
+    return Object.entries(window.localStorage).reduce((workspace, [key, value]) => {
+      if (!key.startsWith(STORAGE_PREFIX)) return workspace;
+      try { workspace[key.slice(STORAGE_PREFIX.length)] = JSON.parse(value); }
+      catch { workspace[key.slice(STORAGE_PREFIX.length)] = value; }
+      return workspace;
+    }, {});
+  } catch { return {}; }
 }
 
 export function clearStoredWorkspace() {
   if (typeof window === "undefined") return;
-  Object.keys(window.localStorage)
-    .filter((key) => key.startsWith(STORAGE_PREFIX))
-    .forEach((key) => window.localStorage.removeItem(key));
+  try {
+    const storage = window.localStorage;
+    Object.keys(storage)
+      .filter((key) => key.startsWith(STORAGE_PREFIX))
+      .forEach((key) => storage.removeItem(key));
+  } catch {
+    // Browser privacy settings may deny storage; keep the UI usable.
+  }
 }
 
 export function exportWorkspaceFile(filename, payload, type = "application/json") {
@@ -89,7 +93,7 @@ function makeZip(files) {
     const view = new DataView(header);
     writeUint32(view, 0, 0x04034b50);
     writeUint16(view, 4, 20);
-    writeUint16(view, 6, 0);
+    writeUint16(view, 6, 0x0800);
     writeUint16(view, 8, 0);
     writeUint16(view, 10, stamp.time);
     writeUint16(view, 12, stamp.date);
@@ -106,7 +110,7 @@ function makeZip(files) {
     writeUint32(centralView, 0, 0x02014b50);
     writeUint16(centralView, 4, 20);
     writeUint16(centralView, 6, 20);
-    writeUint16(centralView, 8, 0);
+    writeUint16(centralView, 8, 0x0800);
     writeUint16(centralView, 10, 0);
     writeUint16(centralView, 12, stamp.time);
     writeUint16(centralView, 14, stamp.date);
